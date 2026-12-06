@@ -1,0 +1,2119 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Screen Distance Guard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #edf2f0;
+        --panel: #ffffff;
+        --ink: #14262b;
+        --muted: #5b6f73;
+        --line: #cbd8d5;
+        --aman: #2b8a68;
+        --waspada: #b9800b;
+        --bahaya: #cc3f36;
+        --kosong: #7b8e91;
+        --aman-t: rgba(43, 138, 104, 0.16);
+        --waspada-t: rgba(217, 154, 18, 0.2);
+        --bahaya-t: rgba(204, 63, 54, 0.16);
+        --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+        --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1b1e;
+          --panel: #152a2e;
+          --ink: #e3eeec;
+          --muted: #93a9ac;
+          --line: #2a4247;
+          --aman: #4fbf98;
+          --waspada: #e8b23a;
+          --bahaya: #ee6a60;
+          --kosong: #7f969a;
+          --aman-t: rgba(79, 191, 152, 0.2);
+          --waspada-t: rgba(232, 178, 58, 0.2);
+          --bahaya-t: rgba(238, 106, 96, 0.2);
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font: 400 16px/1.5 var(--body);
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+      .menu {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        padding: 24px 14px;
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .brand {
+        font: 700 1.15rem/1.2 var(--display);
+        margin: 0 10px 18px;
+        letter-spacing: -0.01em;
+      }
+      .menu a {
+        display: block;
+        padding: 9px 12px;
+        border-radius: 10px;
+        text-decoration: none;
+        color: var(--ink);
+      }
+      .menu a:hover {
+        background: var(--panel);
+      }
+      .menu a[aria-current="page"] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      main {
+        width: 100%;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 22px 20px 56px;
+      }
+
+      .atas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+      }
+      h1 {
+        font: 700 1.5rem/1.15 var(--display);
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        font-size: 0.9rem;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--kosong);
+        flex: none;
+      }
+      .badge.on .dot {
+        background: var(--aman);
+      }
+      .badge.off .dot {
+        background: var(--bahaya);
+      }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .btn[aria-pressed="true"],
+      .btn.utama {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      .error {
+        display: none;
+        margin: 0 0 16px;
+        padding: 12px 14px;
+        border-left: 4px solid var(--bahaya);
+        background: var(--bahaya-t);
+        border-radius: 4px;
+      }
+      .error.show {
+        display: block;
+      }
+
+      .hero {
+        background: var(--panel);
+        border-radius: 20px;
+        padding: 26px 26px 34px;
+        border: 1px solid var(--line);
+      }
+      .hero[data-status="aman"] {
+        --st: var(--aman);
+      }
+      .hero[data-status="waspada"] {
+        --st: var(--waspada);
+      }
+      .hero[data-status="bahaya"] {
+        --st: var(--bahaya);
+      }
+      .hero[data-status="kosong"],
+      .hero:not([data-status]) {
+        --st: var(--kosong);
+      }
+      .hero-top {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 20px 40px;
+        align-items: end;
+      }
+      .status {
+        font: 800 clamp(3rem, 9vw, 5.6rem)/0.95 var(--display);
+        letter-spacing: -0.03em;
+        color: var(--st);
+        margin: 0;
+      }
+      .hint {
+        margin: 10px 0 0;
+        font-size: 1.1rem;
+        max-width: 34ch;
+      }
+      .facts {
+        margin: 0;
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 6px 22px;
+        font-size: 0.98rem;
+      }
+      .facts dt {
+        color: var(--muted);
+      }
+      .facts dd {
+        margin: 0;
+        font-weight: 600;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .led-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 6px;
+        background: var(--kosong);
+      }
+
+      .ruler {
+        position: relative;
+        margin-top: 44px;
+        padding-bottom: 30px;
+      }
+      .zones {
+        display: flex;
+        height: 22px;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .z {
+        display: block;
+        height: 100%;
+      }
+      .z.bahaya {
+        background: var(--bahaya-t);
+        box-shadow: inset 0 0 0 1px var(--bahaya);
+      }
+      .z.waspada {
+        background: var(--waspada-t);
+        box-shadow: inset 0 0 0 1px var(--waspada);
+      }
+      .z.aman {
+        background: var(--aman-t);
+        box-shadow: inset 0 0 0 1px var(--aman);
+      }
+      .tick {
+        position: absolute;
+        top: 26px;
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .marker {
+        position: absolute;
+        top: -6px;
+        left: 0;
+        width: 0;
+        height: 34px;
+        transition: left 0.6s ease;
+      }
+      .marker::before {
+        content: "";
+        position: absolute;
+        left: -2px;
+        top: 0;
+        width: 4px;
+        height: 100%;
+        background: var(--st);
+        border-radius: 2px;
+      }
+      .marker span {
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        margin-bottom: 4px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: var(--st);
+        color: var(--panel);
+        font: 700 0.95rem/1.3 var(--display);
+        font-variant-numeric: tabular-nums;
+      }
+      .marker.pinggir-kanan span {
+        transform: translateX(-100%);
+      }
+      .marker.pinggir-kiri span {
+        transform: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .marker,
+        .bar span {
+          transition: none;
+        }
+      }
+
+      .blok {
+        margin-top: 32px;
+      }
+      h2 {
+        font: 700 1.2rem/1.2 var(--display);
+        margin: 0 0 4px;
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        font: 600 1rem/1.3 var(--body);
+        margin: 0 0 8px;
+      }
+      .sub {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .baris {
+        display: flex;
+        gap: 10px 16px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        margin: 8px 0 18px;
+      }
+      .rentang,
+      .ctrl {
+        display: flex;
+        gap: 8px 12px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .info {
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .info.salah {
+        color: var(--bahaya);
+      }
+      .tautan {
+        font-size: 0.95rem;
+        color: var(--ink);
+      }
+
+      .duduk {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 20px;
+      }
+      .duduk-atas {
+        display: flex;
+        align-items: baseline;
+        gap: 6px 16px;
+        flex-wrap: wrap;
+      }
+      .duduk-atas b {
+        font: 700 2.2rem/1.1 var(--display);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .bar {
+        height: 10px;
+        border-radius: 5px;
+        background: var(--line);
+        overflow: hidden;
+        margin: 12px 0 14px;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--aman);
+        transition:
+          width 0.6s ease,
+          background-color 0.3s;
+      }
+      select,
+      input[type="number"] {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .stat {
+        padding: 16px 16px 16px 0;
+      }
+      .stat + .stat {
+        padding-left: 16px;
+        border-left: 1px solid var(--line);
+      }
+      .stat b {
+        display: block;
+        font: 700 2rem/1.1 var(--display);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .stat.skor b {
+        color: var(--st-skor, var(--ink));
+      }
+
+      .chart {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 14px 6px;
+        margin-bottom: 16px;
+      }
+      .chart h3 {
+        margin: 0 0 6px;
+      }
+      .chart svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .note {
+        display: none;
+        padding: 28px 8px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .chart.kosong .note {
+        display: block;
+      }
+      .chart.kosong svg {
+        display: none;
+      }
+
+      .diag {
+        display: grid;
+        grid-template-columns: minmax(150px, auto) 1fr;
+        gap: 8px 24px;
+        margin: 0;
+        padding: 16px 20px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .diag dt {
+        color: var(--muted);
+      }
+      .diag dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      .tabel-wrap {
+        max-height: 440px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+      }
+      .tabel {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .tabel th {
+        text-align: left;
+        color: var(--muted);
+        font-weight: 500;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        background: var(--panel);
+      }
+      .tabel td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      .tabel td i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 7px;
+      }
+
+      .set {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px 28px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .field input[type="number"],
+      .field select {
+        width: 100%;
+      }
+      .field small {
+        display: block;
+        color: var(--muted);
+        margin-top: 4px;
+        font-size: 0.88rem;
+      }
+      .cek {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .cek input {
+        width: 20px;
+        height: 20px;
+      }
+      .aksi {
+        grid-column: 1/-1;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .catatan {
+        grid-column: 1/-1;
+        margin: 0;
+        padding: 12px 14px;
+        border-left: 4px solid var(--waspada);
+        background: var(--waspada-t);
+        border-radius: 4px;
+        font-size: 0.95rem;
+      }
+
+      ul.log {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--line);
+      }
+      ul.log li {
+        display: grid;
+        grid-template-columns: 96px 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      ul.log .jam {
+        color: var(--muted);
+      }
+      ul.log .st {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      ul.log .st i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .kosong-log {
+        padding: 18px 0;
+        color: var(--muted);
+      }
+
+      @media (max-width: 880px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .menu {
+          position: static;
+          height: auto;
+          flex-direction: row;
+          flex-wrap: wrap;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 12px 16px;
+        }
+        .brand {
+          width: 100%;
+          margin: 0 0 6px;
+        }
+        main {
+          padding: 18px 14px 48px;
+        }
+      }
+      @media (max-width: 720px) {
+        .hero {
+          padding: 22px 18px 30px;
+        }
+        .hero-top {
+          grid-template-columns: 1fr;
+        }
+        .facts {
+          grid-template-columns: auto 1fr;
+        }
+        .stats {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stat:nth-child(3) {
+          padding-left: 0;
+          border-left: 0;
+        }
+        .stat:nth-child(n + 3) {
+          border-top: 1px solid var(--line);
+        }
+        .set {
+          grid-template-columns: 1fr;
+        }
+        .diag {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <nav class="menu" aria-label="Menu utama">
+        <p class="brand">Screen Distance Guard</p>
+        <a href="#/dashboard" data-hal="dashboard">Dashboard</a>
+        <a href="#/riwayat" data-hal="riwayat">Riwayat</a>
+        <a href="#/log" data-hal="log">Log dan diagnosa</a>
+        <a href="#/pengaturan" data-hal="pengaturan">Pengaturan</a>
+      </nav>
+
+      <main>
+        <div class="atas">
+          <h1 id="judul">Dashboard</h1>
+          <span class="badge" id="badge"
+            ><i class="dot"></i><span id="badgeText">Menghubungkan…</span></span
+          >
+        </div>
+        <p class="error" id="error" role="alert"></p>
+
+        <!-- ===== Dashboard ===== -->
+        <section id="hal-dashboard">
+          <div class="hero" id="hero" aria-live="polite">
+            <div class="hero-top">
+              <div>
+                <p class="status" id="statusWord">–</p>
+                <p class="hint" id="hint">Menunggu data dari ESP32.</p>
+              </div>
+              <dl class="facts">
+                <dt>Jarak</dt>
+                <dd id="fJarak">–</dd>
+                <dt>Cahaya</dt>
+                <dd id="fCahaya">–</dd>
+                <dt>Lampu LED</dt>
+                <dd>
+                  <i class="led-dot" id="ledDot"></i><span id="fLed">–</span>
+                </dd>
+                <dt>Buzzer</dt>
+                <dd id="fBuzzer">–</dd>
+              </dl>
+            </div>
+            <div
+              class="ruler"
+              role="img"
+              aria-label="Posisi jarak terhadap batas aman"
+            >
+              <div class="zones">
+                <span class="z bahaya" id="zB"></span
+                ><span class="z waspada" id="zW"></span
+                ><span class="z aman" id="zA"></span>
+              </div>
+              <div id="ticks"></div>
+              <div class="marker" id="marker">
+                <span id="markerLabel">–</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="blok">
+            <h2>Waktu duduk tanpa jeda</h2>
+            <p class="sub">
+              Dihitung oleh alat. Meninggalkan layar 2 menit atau lebih dihitung
+              sebagai istirahat.
+            </p>
+            <div class="duduk">
+              <div class="duduk-atas">
+                <b id="dudukWaktu">–</b
+                ><span id="dudukTeks">Menunggu data.</span>
+              </div>
+              <div
+                class="bar"
+                role="progressbar"
+                aria-label="Menuju waktu istirahat"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                id="barWrap"
+              >
+                <span id="barIsi"></span>
+              </div>
+              <div class="ctrl">
+                <button class="btn" id="istirahatBtn">
+                  Saya sudah istirahat
+                </button>
+                <span class="info" id="istirahatInfo"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="blok">
+            <h2>Ringkasan <span id="dRentang">1 jam</span> terakhir</h2>
+            <p class="sub">
+              Hanya dihitung saat ada orang di depan layar. Rentang waktu diatur
+              di halaman Riwayat.
+            </p>
+            <div class="stats">
+              <div class="stat skor">
+                <b id="dSkor">–</b><span>Skor kebiasaan (waktu aman)</span>
+              </div>
+              <div class="stat">
+                <b id="dHadir">–</b><span>Waktu di depan layar</span>
+              </div>
+              <div class="stat">
+                <b id="dBahaya">–</b><span>Waktu di zona bahaya</span>
+              </div>
+              <div class="stat">
+                <b id="dKejadian">–</b><span>Kejadian bahaya</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="blok">
+            <h2>Jarak ke layar</h2>
+            <p class="sub">
+              <a class="tautan" href="#/riwayat">Lihat riwayat lengkap</a>
+            </p>
+            <div class="chart" id="chartMini">
+              <svg
+                id="svgMini"
+                viewBox="0 0 800 190"
+                role="img"
+                aria-label="Grafik jarak ringkas"
+              ></svg>
+              <p class="note">
+                Belum ada data pada rentang ini. Riwayat masuk tiap 30 detik.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Riwayat ===== -->
+        <section id="hal-riwayat" hidden>
+          <div class="baris">
+            <div
+              class="rentang"
+              id="rentang"
+              role="group"
+              aria-label="Rentang waktu"
+            >
+              <button class="btn" data-r="1" aria-pressed="true">1 jam</button>
+              <button class="btn" data-r="6" aria-pressed="false">6 jam</button>
+              <button class="btn" data-r="24" aria-pressed="false">
+                24 jam
+              </button>
+            </div>
+            <div class="ctrl">
+              <span class="info" id="csvInfo"></span
+              ><button class="btn" id="csvBtn">Unduh data (CSV)</button>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat skor">
+              <b id="rSkor">–</b><span>Skor kebiasaan (waktu aman)</span>
+            </div>
+            <div class="stat">
+              <b id="rHadir">–</b><span>Waktu di depan layar</span>
+            </div>
+            <div class="stat">
+              <b id="rBahaya">–</b><span>Waktu di zona bahaya</span>
+            </div>
+            <div class="stat">
+              <b id="rKejadian">–</b><span>Kejadian bahaya</span>
+            </div>
+          </div>
+          <div class="blok">
+            <p class="sub">
+              Garis putus berarti tidak ada orang di depan layar atau data tidak
+              masuk.
+            </p>
+            <div class="chart" id="chartJarak">
+              <h3>Jarak ke layar (cm)</h3>
+              <svg
+                id="svgJarak"
+                viewBox="0 0 800 230"
+                role="img"
+                aria-label="Grafik jarak"
+              ></svg>
+              <p class="note">
+                Belum ada data pada rentang ini. Riwayat masuk tiap 30 detik.
+              </p>
+            </div>
+            <div class="chart" id="chartCahaya">
+              <h3>Cahaya ruangan (nilai sensor, makin tinggi makin gelap)</h3>
+              <svg
+                id="svgCahaya"
+                viewBox="0 0 800 170"
+                role="img"
+                aria-label="Grafik cahaya"
+              ></svg>
+              <p class="note">
+                Belum ada data pada rentang ini. Riwayat masuk tiap 30 detik.
+              </p>
+            </div>
+          </div>
+          <div class="blok">
+            <h2>Perubahan status terakhir</h2>
+            <p class="sub">Dicatat saat status berganti.</p>
+            <ul class="log" id="logStatus"></ul>
+          </div>
+        </section>
+
+        <!-- ===== Log dan diagnosa ===== -->
+        <section id="hal-log" hidden>
+          <h2>Diagnosa alat</h2>
+          <p class="sub">
+            Untuk melacak masalah koneksi antara ESP32, Firebase, dan dashboard.
+          </p>
+          <dl class="diag">
+            <dt>Koneksi alat</dt>
+            <dd id="dgKoneksi">–</dd>
+            <dt>Data terakhir diterima</dt>
+            <dd id="dgTerakhir">–</dd>
+            <dt>Sinyal WiFi alat</dt>
+            <dd id="dgWifi">–</dd>
+            <dt>Alat menyala sejak</dt>
+            <dd id="dgUptime">–</dd>
+            <dt>Versi firmware</dt>
+            <dd id="dgFw">–</dd>
+            <dt>Pengiriman gagal (sejak menyala)</dt>
+            <dd id="dgGagal">–</dd>
+            <dt>Interval kirim data</dt>
+            <dd id="dgInterval">–</dd>
+            <dt>Pembacaan Firebase</dt>
+            <dd id="dgFirebase">–</dd>
+          </dl>
+          <div class="blok">
+            <h2>Log langsung</h2>
+            <p class="sub">
+              Data yang masuk selama dashboard terbuka, terbaru di atas
+              (maksimal 100 baris).
+            </p>
+            <div class="baris">
+              <div class="ctrl">
+                <button class="btn" id="logJeda" aria-pressed="false">
+                  Jeda log
+                </button>
+                <button class="btn" id="logBersih">Kosongkan</button>
+              </div>
+              <span class="info" id="logInfo"></span>
+            </div>
+            <div class="tabel-wrap">
+              <table class="tabel">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Jarak</th>
+                    <th>Cahaya</th>
+                    <th>Status</th>
+                    <th>LED</th>
+                    <th>Buzzer</th>
+                  </tr>
+                </thead>
+                <tbody id="logBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Pengaturan ===== -->
+        <section id="hal-pengaturan" hidden>
+          <h2>Pengaturan alat</h2>
+          <p class="sub">
+            Disimpan ke Firebase, lalu dibaca ESP32. Tidak perlu upload kode
+            lagi.
+          </p>
+          <div class="set">
+            <p class="catatan">
+              Alat memeriksa pengaturan ini tiap <b>15 detik</b>, jadi
+              perubahan, tombol tes, dan tombol istirahat bisa butuh sampai 15
+              detik untuk sampai ke alat. Jeda ini sengaja tidak dipercepat
+              supaya pemakaian Firebase tetap ringan dan alat tidak sering
+              terblokir saat berkomunikasi.
+            </p>
+            <div class="field">
+              <label for="cAman">Jarak aman (cm)</label>
+              <input type="number" id="cAman" min="20" max="110" step="1" />
+              <small
+                >Di atas jarak ini statusnya Aman. Rentang 20 sampai 110.</small
+              >
+            </div>
+            <div class="field">
+              <label for="cWaspada">Jarak bahaya (cm)</label>
+              <input type="number" id="cWaspada" min="10" max="105" step="1" />
+              <small
+                >Di bawah jarak ini statusnya Bahaya. Minimal 5 cm di bawah
+                jarak aman.</small
+              >
+            </div>
+            <div class="field">
+              <label for="cGelap">Ambang gelap (nilai sensor)</label>
+              <input type="number" id="cGelap" min="500" max="4090" step="50" />
+              <small
+                >Nilai sensor di atas angka ini dianggap gelap. Lihat grafik
+                cahaya untuk acuan.</small
+              >
+            </div>
+            <div class="field">
+              <label for="cTunda">Tunda alarm (detik)</label>
+              <input type="number" id="cTunda" min="0" max="60" step="1" />
+              <small>Lama kondisi bahaya sebelum buzzer berbunyi.</small>
+            </div>
+            <div class="field">
+              <label for="cKirim">Interval kirim data</label>
+              <select id="cKirim">
+                <option value="3">3 detik</option>
+                <option value="5">5 detik</option>
+                <option value="10">10 detik</option>
+                <option value="15">15 detik</option>
+                <option value="30">30 detik</option>
+              </select>
+              <small
+                >Makin pendek makin real-time, tapi makin banyak permintaan ke
+                Firebase. Disarankan 5 detik.</small
+              >
+            </div>
+            <div class="field">
+              <label for="cIst">Pengingat istirahat</label>
+              <select id="cIst">
+                <option value="0">Nonaktif</option>
+                <option value="20">Tiap 20 menit</option>
+                <option value="30">Tiap 30 menit</option>
+                <option value="45">Tiap 45 menit</option>
+                <option value="60">Tiap 60 menit</option>
+              </select>
+              <small
+                >Alat menyalakan LED biru dan membunyikan buzzer, diulang tiap 5
+                menit sampai kamu istirahat.</small
+              >
+            </div>
+            <div class="field cek">
+              <input type="checkbox" id="cSenyap" />
+              <label for="cSenyap" style="margin: 0"
+                >Senyapkan buzzer (lampu LED tetap menyala)</label
+              >
+            </div>
+            <div class="aksi">
+              <button class="btn utama" id="simpanBtn">Simpan ke alat</button>
+              <button class="btn" id="resetBtn">Kembalikan bawaan</button>
+              <span class="info" id="cInfo"></span>
+            </div>
+          </div>
+
+          <div class="blok">
+            <h2>Uji alat</h2>
+            <p class="sub">
+              Menjalankan LED merah, hijau, biru, lalu buzzer di alat. Buzzer
+              tetap berbunyi walau disenyapkan.
+            </p>
+            <div class="ctrl">
+              <button class="btn" id="tesBtn">Tes LED dan buzzer</button
+              ><span class="info" id="tesInfo"></span>
+            </div>
+          </div>
+
+          <div class="blok">
+            <h2>Dashboard ini</h2>
+            <p class="sub">Pengaturan di bawah hanya berlaku di browser ini.</p>
+            <div class="ctrl">
+              <button class="btn" id="notifBtn">Aktifkan notifikasi</button>
+              <button class="btn" id="demoBtn" aria-pressed="false">
+                Mode demo
+              </button>
+            </div>
+            <p class="info" id="notifInfo"></p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        // ===== Pengaturan =====
+        const DB_URL =
+          "https://screen-distance-guard-default-rtdb.asia-southeast1.firebasedatabase.app";
+        const POLL_CONFIG_MS = 60000; // dashboard membaca /config tiap 60 detik
+        const MAX_CELAH_MS = 90000; // selisih waktu terbesar yang dihitung sebagai durasi
+        const NOTIF_BAHAYA_MS = 10000; // notifikasi kalau status bahaya bertahan selama ini
+        const RENTANG = {
+          1: { ms: 3600e3, baris: 200, segar: 60e3, label: "1 jam" },
+          6: { ms: 21600e3, baris: 1000, segar: 120e3, label: "6 jam" },
+          24: { ms: 86400e3, baris: 3500, segar: 300e3, label: "24 jam" },
+        };
+        const DEF = {
+          distAman: 50,
+          distWaspada: 30,
+          ambangGelap: 3000,
+          delayAlarm: 3,
+          senyap: false,
+          intervalKirim: 5,
+          intervalIstirahat: 20,
+          resetToken: 0,
+          tesToken: 0,
+        };
+        const PILIHAN_KIRIM = [3, 5, 10, 15, 30],
+          PILIHAN_IST = [0, 20, 30, 45, 60];
+
+        const HALAMAN = {
+          dashboard: "Dashboard",
+          riwayat: "Riwayat",
+          log: "Log dan diagnosa",
+          pengaturan: "Pengaturan",
+        };
+        const LABEL = {
+          aman: "Aman",
+          waspada: "Waspada",
+          bahaya: "Bahaya",
+          kosong: "Tidak ada orang",
+        };
+        const KUNCI = {
+          AMAN: "aman",
+          WASPADA: "waspada",
+          BAHAYA: "bahaya",
+          "TIDAK ADA ORANG": "kosong",
+        };
+        const LED_OK = ["MATI", "MERAH", "KUNING", "HIJAU"];
+        const LED_WARNA = {
+          MATI: "var(--kosong)",
+          MERAH: "var(--bahaya)",
+          KUNING: "var(--waspada)",
+          HIJAU: "var(--aman)",
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const state = {
+          demo: false,
+          rentang: "1",
+          riwayat: [],
+          live: [],
+          pts: [],
+          latest: null,
+          error: null,
+          config: { ...DEF },
+          formKotor: false,
+          logJeda: false,
+          notifIstirahat: 0,
+          bahayaSejak: 0,
+          bahayaNotif: false,
+        };
+        let histTimer = null,
+          latestTimer = null;
+
+        // ===== Util =====
+        const pad = (n) => String(n).padStart(2, "0");
+        const jam = (ts) => {
+          const d = new Date(ts);
+          return (
+            pad(d.getHours()) +
+            ":" +
+            pad(d.getMinutes()) +
+            ":" +
+            pad(d.getSeconds())
+          );
+        };
+        const jamMenit = (ts) => {
+          const d = new Date(ts);
+          return pad(d.getHours()) + ":" + pad(d.getMinutes());
+        };
+        const tanggal = (ts) => {
+          const d = new Date(ts);
+          return (
+            d.getFullYear() +
+            "-" +
+            pad(d.getMonth() + 1) +
+            "-" +
+            pad(d.getDate())
+          );
+        };
+        const klem = (v, a, b) => Math.max(a, Math.min(b, v));
+        const dekat = (v, daftar) =>
+          daftar.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+        function durasi(ms) {
+          const s = Math.round(ms / 1000);
+          if (s < 60) return s + " dtk";
+          const m = Math.round(s / 60);
+          if (m < 60) return m + " mnt";
+          return Math.floor(m / 60) + " j " + (m % 60) + " mnt";
+        }
+        const angkaAtauNull = (v) =>
+          v === undefined || v === null || v === "" || !isFinite(Number(v))
+            ? null
+            : Number(v);
+        const batasOffline = () =>
+          Math.max(20000, state.config.intervalKirim * 3000);
+        const alatOnline = () =>
+          state.demo ||
+          (!!state.latest && Date.now() - state.latest.ts < batasOffline());
+
+        // Data dari database bisa ditulis siapa saja (mode test), jadi semua dibersihkan dulu.
+        function bersih(r) {
+          if (!r || typeof r !== "object") return null;
+          const ts = Number(r.ts),
+            jarak = Number(r.jarak),
+            cahaya = Number(r.cahaya);
+          if (!isFinite(ts) || !isFinite(jarak) || !isFinite(cahaya))
+            return null;
+          if (!(r.status in KUNCI)) return null;
+          return {
+            ts,
+            jarak,
+            cahaya,
+            status: r.status,
+            gelap: r.gelap === true,
+            led: LED_OK.includes(r.led) ? r.led : "MATI",
+            buzzer: r.buzzer === true,
+            senyap: r.senyap === true,
+            duduk: angkaAtauNull(r.duduk),
+            rssi: angkaAtauNull(r.rssi),
+            uptime: angkaAtauNull(r.uptime),
+            gagal: angkaAtauNull(r.gagal),
+            fw:
+              typeof r.fw === "string" && /^[\w.\-]{1,12}$/.test(r.fw)
+                ? r.fw
+                : null,
+          };
+        }
+        function rapikanConfig(r) {
+          const c = { ...DEF };
+          if (r && typeof r === "object") {
+            const n = (k) => {
+              const v = Number(r[k]);
+              return r[k] === undefined || r[k] === null || !isFinite(v)
+                ? DEF[k]
+                : v;
+            };
+            c.distAman = klem(n("distAman"), 20, 110);
+            c.distWaspada = klem(n("distWaspada"), 10, c.distAman - 5);
+            c.ambangGelap = klem(n("ambangGelap"), 500, 4090);
+            c.delayAlarm = klem(n("delayAlarm"), 0, 60);
+            c.senyap = r.senyap === true;
+            c.intervalKirim = dekat(
+              klem(n("intervalKirim"), 3, 60),
+              PILIHAN_KIRIM,
+            );
+            c.intervalIstirahat = dekat(n("intervalIstirahat"), PILIHAN_IST);
+            c.resetToken = Math.max(0, Math.floor(n("resetToken")));
+            c.tesToken = Math.max(0, Math.floor(n("tesToken")));
+          }
+          return c;
+        }
+
+        async function ambil(path) {
+          const res = await fetch(DB_URL + path, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        }
+        async function tulis(path, nilai) {
+          const res = await fetch(DB_URL + path, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(nilai),
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+        }
+
+        // ===== Mode demo =====
+        const statusDari = (j, g) =>
+          j > 120
+            ? "TIDAK ADA ORANG"
+            : j < state.config.distWaspada || g
+              ? "BAHAYA"
+              : j < state.config.distAman
+                ? "WASPADA"
+                : "AMAN";
+        const LED_DARI = {
+          "TIDAK ADA ORANG": "MATI",
+          BAHAYA: "MERAH",
+          WASPADA: "KUNING",
+          AMAN: "HIJAU",
+        };
+        const demo = {
+          j: 75,
+          ada: true,
+          paksa: 0,
+          gelap: false,
+          bahayaLalu: false,
+          mulai: Date.now() - 4200e3,
+          duduk: 1170,
+        };
+        function buatDemo(ts, jarak, gelap, buzzer) {
+          const status = statusDari(jarak, gelap);
+          return {
+            ts,
+            jarak: +jarak.toFixed(1),
+            cahaya: Math.round(
+              gelap ? 3500 + Math.random() * 450 : 1800 + Math.random() * 800,
+            ),
+            status,
+            gelap,
+            led: LED_DARI[status],
+            buzzer: buzzer && status === "BAHAYA" && !state.config.senyap,
+            senyap: state.config.senyap,
+            duduk: demo.duduk,
+            rssi: -58 - Math.round(Math.random() * 8),
+            uptime: Math.round((Date.now() - demo.mulai) / 1000),
+            gagal: 0,
+            fw: "demo",
+          };
+        }
+        function demoNext() {
+          if (Math.random() < 0.03) demo.ada = !demo.ada;
+          if (demo.paksa > 0) demo.paksa--;
+          else if (Math.random() < 0.05) {
+            demo.paksa = 4;
+            demo.gelap = Math.random() < 0.4;
+            demo.j = demo.gelap ? 70 : 20;
+          } else demo.gelap = false;
+          demo.j = klem(demo.j + (Math.random() - 0.5) * 8, 15, 100);
+          demo.duduk = demo.ada ? demo.duduk + 3 : 0;
+          const r = buatDemo(
+            Date.now(),
+            demo.ada ? demo.j : 160,
+            demo.gelap,
+            demo.bahayaLalu,
+          );
+          demo.bahayaLalu = r.status === "BAHAYA";
+          return r;
+        }
+        function demoRiwayat(ms) {
+          const out = [],
+            now = Date.now();
+          let j = 70,
+            ada = true;
+          for (let t = now - ms; t <= now; t += 30000) {
+            if (Math.random() < 0.02) ada = !ada;
+            j = klem(j + (Math.random() - 0.5) * 16, 18, 95);
+            out.push(buatDemo(t, ada ? j : 170, Math.random() < 0.05, true));
+          }
+          return out;
+        }
+
+        // ===== Ambil data =====
+        function tambahLive(r) {
+          const last = state.live[state.live.length - 1];
+          if (last && last.ts === r.ts) return;
+          state.live.push(r);
+          const batas = Date.now() - 86400e3;
+          while (
+            state.live.length > 6000 ||
+            (state.live[0] && state.live[0].ts < batas)
+          )
+            state.live.shift();
+        }
+        async function pollLatest() {
+          clearTimeout(latestTimer);
+          try {
+            const r = state.demo
+              ? demoNext()
+              : bersih(await ambil("/latest.json"));
+            state.error = null;
+            state.latest = r;
+            if (r) tambahLive(r);
+          } catch (e) {
+            state.error = e.message;
+          }
+          render();
+          latestTimer = setTimeout(
+            pollLatest,
+            klem(state.config.intervalKirim, 3, 10) * 1000,
+          );
+        }
+        async function tarikRiwayat() {
+          clearTimeout(histTimer);
+          const cfg = RENTANG[state.rentang];
+          try {
+            let rows;
+            if (state.demo) rows = demoRiwayat(cfg.ms);
+            else {
+              const q =
+                "?orderBy=" +
+                encodeURIComponent('"$key"') +
+                "&limitToLast=" +
+                cfg.baris;
+              const data = await ambil("/readings.json" + q);
+              rows = data
+                ? Object.values(data).map(bersih).filter(Boolean)
+                : [];
+            }
+            rows.sort((a, b) => a.ts - b.ts);
+            state.riwayat = rows;
+            state.error = null;
+          } catch (e) {
+            state.error = e.message;
+          }
+          render();
+          histTimer = setTimeout(tarikRiwayat, cfg.segar);
+        }
+        async function tarikConfig() {
+          if (state.demo) return;
+          try {
+            state.config = rapikanConfig(await ambil("/config.json"));
+            if (!state.formKotor) isiForm();
+          } catch (e) {
+            /* kesalahan jaringan sudah ditampilkan oleh pollLatest */
+          }
+          render();
+        }
+
+        // ===== Hitung =====
+        function titik() {
+          const mulai = Date.now() - RENTANG[state.rentang].ms;
+          const lastH = state.riwayat.length
+            ? state.riwayat[state.riwayat.length - 1].ts
+            : 0;
+          return state.riwayat
+            .concat(state.live.filter((p) => p.ts > lastH))
+            .filter((p) => p.ts >= mulai)
+            .sort((a, b) => a.ts - b.ts);
+        }
+        function hitung(pts) {
+          const t = { aman: 0, waspada: 0, bahaya: 0, kosong: 0 };
+          let kejadian = 0;
+          for (let i = 0; i < pts.length; i++) {
+            const k = KUNCI[pts[i].status];
+            if (i > 0)
+              t[KUNCI[pts[i - 1].status]] += Math.min(
+                pts[i].ts - pts[i - 1].ts,
+                MAX_CELAH_MS,
+              );
+            if (
+              k === "bahaya" &&
+              (i === 0 || KUNCI[pts[i - 1].status] !== "bahaya")
+            )
+              kejadian++;
+          }
+          const hadir = t.aman + t.waspada + t.bahaya;
+          return {
+            ...t,
+            hadir,
+            kejadian,
+            skor: hadir > 0 ? Math.round((t.aman / hadir) * 100) : null,
+          };
+        }
+        // Lama duduk dari alat (ms), ditambah waktu sejak data terakhir diterima
+        function dudukMs() {
+          const L = state.latest;
+          if (!L || L.duduk === null) return null;
+          const dasar = L.duduk * 1000;
+          if (KUNCI[L.status] === "kosong" || !alatOnline()) return dasar;
+          return (
+            dasar +
+            klem(
+              Date.now() - L.ts,
+              0,
+              2 * state.config.intervalKirim * 1000 + 5000,
+            )
+          );
+        }
+
+        // ===== Grafik (SVG buatan sendiri) =====
+        function gambar(svg, wadah, pts, o) {
+          const W = 800,
+            H = o.h,
+            P = { l: 46, r: 12, t: 10, b: 26 };
+          const akhir = Date.now(),
+            mulai = akhir - RENTANG[state.rentang].ms;
+          const sx = (t) =>
+            P.l + ((t - mulai) / (akhir - mulai)) * (W - P.l - P.r);
+          const sy = (v) =>
+            P.t + (1 - (v - o.min) / (o.max - o.min)) * (H - P.t - P.b);
+          wadah.classList.toggle("kosong", pts.length === 0);
+          if (!pts.length) {
+            svg.innerHTML = "";
+            return;
+          }
+          let s = "";
+          (o.pita || []).forEach((b) => {
+            s += `<rect x="${P.l}" y="${sy(b.hi).toFixed(1)}" width="${W - P.l - P.r}" height="${(sy(b.lo) - sy(b.hi)).toFixed(1)}" style="fill:${b.warna}"/>`;
+          });
+          o.ytick.forEach((v) => {
+            s += `<line x1="${P.l}" x2="${W - P.r}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}" style="stroke:var(--line);stroke-width:1"/>`;
+            s += `<text x="${P.l - 8}" y="${(sy(v) + 4).toFixed(1)}" text-anchor="end" style="fill:var(--muted);font-size:12px">${v}</text>`;
+          });
+          for (let i = 0; i <= 4; i++) {
+            const t = mulai + ((akhir - mulai) * i) / 4;
+            s += `<text x="${sx(t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}" style="fill:var(--muted);font-size:12px">${jamMenit(t)}</text>`;
+          }
+          if (o.garis) {
+            s += `<line x1="${P.l}" x2="${W - P.r}" y1="${sy(o.garis.v).toFixed(1)}" y2="${sy(o.garis.v).toFixed(1)}" style="stroke:var(--waspada);stroke-width:1.5;stroke-dasharray:6 5"/>`;
+            s += `<text x="${W - P.r - 4}" y="${(sy(o.garis.v) - 6).toFixed(1)}" text-anchor="end" style="fill:var(--waspada);font-size:12px">${o.garis.label}</text>`;
+          }
+          let d = "",
+            sambung = false,
+            prev = null;
+          pts.forEach((p) => {
+            const v = o.nilai(p);
+            if (v === null) {
+              sambung = false;
+              prev = p;
+              return;
+            }
+            if (prev && p.ts - prev.ts > MAX_CELAH_MS * 1.5) sambung = false;
+            d +=
+              (sambung ? "L" : "M") +
+              sx(p.ts).toFixed(1) +
+              " " +
+              sy(klem(v, o.min, o.max)).toFixed(1) +
+              " ";
+            sambung = true;
+            prev = p;
+          });
+          s += `<path d="${d}" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>`;
+          svg.innerHTML = s;
+        }
+        function grafikJarak(svg, wadah, pts, h) {
+          const c = state.config;
+          gambar(svg, wadah, pts, {
+            h,
+            min: 0,
+            max: 130,
+            ytick: [0, c.distWaspada, c.distAman, 120],
+            pita: [
+              { lo: 0, hi: c.distWaspada, warna: "var(--bahaya-t)" },
+              { lo: c.distWaspada, hi: c.distAman, warna: "var(--waspada-t)" },
+              { lo: c.distAman, hi: 130, warna: "var(--aman-t)" },
+            ],
+            nilai: (p) => (p.jarak > 120 ? null : p.jarak),
+          });
+        }
+
+        // ===== Pengaturan alat dan perintah =====
+        function isiForm() {
+          const c = state.config;
+          $("cAman").value = c.distAman;
+          $("cWaspada").value = c.distWaspada;
+          $("cGelap").value = c.ambangGelap;
+          $("cTunda").value = c.delayAlarm;
+          $("cKirim").value = String(c.intervalKirim);
+          $("cIst").value = String(c.intervalIstirahat);
+          $("cSenyap").checked = c.senyap;
+          state.formKotor = false;
+        }
+        function bacaForm() {
+          return {
+            distAman: Number($("cAman").value),
+            distWaspada: Number($("cWaspada").value),
+            ambangGelap: Number($("cGelap").value),
+            delayAlarm: Number($("cTunda").value),
+            senyap: $("cSenyap").checked,
+            intervalKirim: Number($("cKirim").value),
+            intervalIstirahat: Number($("cIst").value),
+            resetToken: state.config.resetToken,
+            tesToken: state.config.tesToken,
+          };
+        }
+        function validasi(c) {
+          const e = [];
+          if (!(c.distAman >= 20 && c.distAman <= 110))
+            e.push("Jarak aman harus 20 sampai 110 cm.");
+          if (!(c.distWaspada >= 10 && c.distWaspada <= c.distAman - 5))
+            e.push("Jarak bahaya harus 10 cm sampai 5 cm di bawah jarak aman.");
+          if (!(c.ambangGelap >= 500 && c.ambangGelap <= 4090))
+            e.push("Ambang gelap harus 500 sampai 4090.");
+          if (!(c.delayAlarm >= 0 && c.delayAlarm <= 60))
+            e.push("Tunda alarm harus 0 sampai 60 detik.");
+          return e;
+        }
+        function pesan(id, teks, salah) {
+          const el = $(id);
+          el.textContent = teks;
+          el.classList.toggle("salah", !!salah);
+        }
+        async function simpanConfig(c) {
+          const e = validasi(c);
+          if (e.length) {
+            pesan("cInfo", e.join(" "), true);
+            return;
+          }
+          if (state.demo) {
+            state.config = { ...state.config, ...c };
+            isiForm();
+            pesan("cInfo", "Mode demo: pengaturan hanya berlaku di dashboard.");
+            render();
+            return;
+          }
+          pesan("cInfo", "Menyimpan…");
+          try {
+            await tulis("/config.json", c);
+            state.config = { ...c };
+            isiForm();
+            pesan(
+              "cInfo",
+              "Tersimpan. Alat membaca pengaturan ini dalam maksimal 15 detik.",
+            );
+          } catch (err) {
+            pesan(
+              "cInfo",
+              "Gagal menyimpan (" +
+                err.message +
+                "). Periksa koneksi internet dan aturan database.",
+              true,
+            );
+          }
+          render();
+        }
+        // Perintah ke alat: angka di /config yang berubah tiap tombol ditekan
+        async function kirimPerintah(
+          kunci,
+          infoId,
+          teksOk,
+          teksDemo,
+          aksiDemo,
+        ) {
+          if (state.demo) {
+            if (aksiDemo) aksiDemo();
+            pesan(infoId, teksDemo);
+            render();
+            return;
+          }
+          const nilai = Math.max(
+            Math.floor(Date.now() / 1000),
+            state.config[kunci] + 1,
+          );
+          pesan(infoId, "Mengirim…");
+          try {
+            await tulis("/config/" + kunci + ".json", nilai);
+            state.config[kunci] = nilai;
+            pesan(infoId, teksOk);
+          } catch (err) {
+            pesan(
+              infoId,
+              "Gagal mengirim (" +
+                err.message +
+                "). Periksa koneksi internet dan aturan database.",
+              true,
+            );
+          }
+        }
+
+        // ===== Notifikasi dan CSV =====
+        const bisaNotif = () => "Notification" in window;
+        function notif(judul, isi) {
+          if (!bisaNotif() || Notification.permission !== "granted") return;
+          try {
+            new Notification(judul, { body: isi });
+          } catch (e) {
+            /* diabaikan */
+          }
+        }
+        function labelNotif() {
+          const b = $("notifBtn"),
+            i = $("notifInfo");
+          if (!bisaNotif()) {
+            b.disabled = true;
+            i.textContent = "Browser ini tidak mendukung notifikasi.";
+            return;
+          }
+          const p = Notification.permission;
+          b.disabled = p === "granted";
+          b.textContent =
+            p === "granted" ? "Notifikasi aktif" : "Aktifkan notifikasi";
+          i.textContent =
+            p === "denied"
+              ? "Notifikasi diblokir. Izinkan lewat pengaturan situs di browser."
+              : p === "granted"
+                ? "Notifikasi muncul saat waktunya istirahat dan saat posisi bahaya bertahan. Tab dashboard harus tetap terbuka."
+                : "";
+        }
+        function unduhCsv() {
+          const pts = state.pts,
+            el = $("csvInfo");
+          if (!pts.length) {
+            el.textContent = "Belum ada data untuk diunduh.";
+            return;
+          }
+          const baris = [
+            "waktu_lokal,waktu_iso,jarak_cm,cahaya,gelap,status,led,buzzer",
+          ];
+          pts.forEach((p) =>
+            baris.push(
+              [
+                tanggal(p.ts) + " " + jam(p.ts),
+                new Date(p.ts).toISOString(),
+                p.jarak.toFixed(1),
+                p.cahaya,
+                p.gelap ? "ya" : "tidak",
+                p.status,
+                p.led,
+                p.buzzer ? "ya" : "tidak",
+              ].join(","),
+            ),
+          );
+          const blob = new Blob(["\ufeff" + baris.join("\r\n")], {
+            type: "text/csv;charset=utf-8",
+          });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download =
+            "screen-distance-guard_" +
+            state.rentang +
+            "jam_" +
+            tanggal(Date.now()) +
+            ".csv";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+          el.textContent = pts.length + " baris diunduh ke folder Downloads.";
+        }
+
+        // ===== Tampilan =====
+        function petunjukError(msg) {
+          if (/HTTP 40[13]/.test(msg))
+            return "Aturan (rules) database menolak akses. ";
+          if (/Failed to fetch|NetworkError|Load failed/i.test(msg))
+            return "Tidak ada koneksi internet, atau URL database salah. ";
+          return "";
+        }
+        const labelWifi = (r) =>
+          r === null
+            ? "–"
+            : (r >= -60 ? "Bagus" : r >= -75 ? "Cukup" : "Lemah") +
+              " (" +
+              r +
+              " dBm)";
+
+        function renderBadge() {
+          const L = state.latest,
+            umur = L ? Date.now() - L.ts : Infinity,
+            badge = $("badge");
+          badge.classList.remove("on", "off");
+          if (state.demo) {
+            badge.classList.add("on");
+            $("badgeText").textContent = "Mode demo (data contoh)";
+          } else if (L && alatOnline()) {
+            badge.classList.add("on");
+            $("badgeText").textContent =
+              "ESP32 online, data " +
+              Math.max(0, Math.round(umur / 1000)) +
+              " dtk lalu";
+          } else if (L) {
+            badge.classList.add("off");
+            $("badgeText").textContent =
+              "ESP32 offline, data terakhir " + durasi(umur) + " lalu";
+          } else
+            $("badgeText").textContent = state.error
+              ? "Tidak terhubung"
+              : "Belum ada data";
+          const err = $("error");
+          err.classList.toggle("show", !!state.error);
+          if (state.error)
+            err.textContent =
+              "Tidak bisa membaca Firebase (" +
+              state.error +
+              "). " +
+              petunjukError(state.error) +
+              "Periksa koneksi internet, URL database di bagian atas skrip, dan aturan (rules) database.";
+        }
+        function renderRuler() {
+          const c = state.config,
+            p1 = (c.distWaspada / 120) * 100,
+            p2 = (c.distAman / 120) * 100;
+          $("zB").style.width = p1 + "%";
+          $("zW").style.width = p2 - p1 + "%";
+          $("zA").style.width = 100 - p2 + "%";
+          const box = $("ticks"),
+            kunci = c.distWaspada + "/" + c.distAman;
+          if (box.dataset.kunci === kunci) return;
+          box.dataset.kunci = kunci;
+          box.textContent = "";
+          [
+            [0, "0", "0"],
+            [p1, String(c.distWaspada), "-50%"],
+            [p2, String(c.distAman), "-50%"],
+            [100, "120 cm", "-100%"],
+          ].forEach(([pos, teks, geser]) => {
+            const s = document.createElement("span");
+            s.className = "tick";
+            s.style.left = pos + "%";
+            s.style.transform = "translateX(" + geser + ")";
+            s.textContent = teks;
+            box.appendChild(s);
+          });
+        }
+        function renderHero() {
+          const L = state.latest,
+            hero = $("hero");
+          renderRuler();
+          if (L) {
+            const k = KUNCI[L.status];
+            hero.dataset.status = k;
+            $("statusWord").textContent = LABEL[k];
+            $("hint").textContent =
+              k === "aman"
+                ? "Jarak dan cahaya sudah baik."
+                : k === "waspada"
+                  ? "Jarak mulai dekat. Mundur sedikit dari layar."
+                  : k === "bahaya"
+                    ? L.gelap
+                      ? "Ruangan terlalu gelap. Nyalakan lampu."
+                      : "Terlalu dekat dengan layar. Mundur sekarang."
+                    : "Tidak ada orang di depan layar.";
+            const adaJarak = L.jarak <= 120;
+            $("fJarak").textContent = adaJarak
+              ? L.jarak.toFixed(1) + " cm"
+              : "di luar 120 cm";
+            $("fCahaya").textContent =
+              (L.gelap ? "Gelap" : "Terang") + " (" + L.cahaya + ")";
+            $("fLed").textContent =
+              L.led === "MATI"
+                ? "Mati"
+                : L.led.charAt(0) + L.led.slice(1).toLowerCase();
+            $("ledDot").style.background = LED_WARNA[L.led];
+            $("fBuzzer").textContent = L.senyap
+              ? "Disenyapkan"
+              : L.buzzer
+                ? "Berbunyi"
+                : "Diam";
+            const m = $("marker"),
+              pos = (klem(L.jarak, 0, 120) / 120) * 100;
+            m.style.left = pos + "%";
+            m.className =
+              "marker" +
+              (pos > 88 ? " pinggir-kanan" : pos < 12 ? " pinggir-kiri" : "");
+            $("markerLabel").textContent = adaJarak
+              ? L.jarak.toFixed(0) + " cm"
+              : "> 120 cm";
+          } else {
+            delete hero.dataset.status;
+            $("statusWord").textContent = "–";
+            $("hint").textContent = state.error
+              ? "Data belum bisa dibaca."
+              : "Menunggu data dari ESP32. Pastikan alat menyala dan tersambung WiFi.";
+            ["fJarak", "fCahaya", "fLed", "fBuzzer"].forEach((id) => {
+              $(id).textContent = "–";
+            });
+          }
+        }
+        function renderDuduk() {
+          const L = state.latest,
+            d = dudukMs(),
+            ist = state.config.intervalIstirahat,
+            batas = ist * 60000;
+          const bar = $("barIsi");
+          const kosongkan = (teks) => {
+            $("dudukWaktu").textContent = "–";
+            $("dudukTeks").textContent = teks;
+            bar.style.width = "0%";
+          };
+          if (!L) {
+            kosongkan("Menunggu data.");
+          } else if (d === null) {
+            kosongkan("Durasi duduk butuh firmware v7 di alat.");
+          } else if (ist === 0) {
+            $("dudukWaktu").textContent = d === 0 ? "0 mnt" : durasi(d);
+            $("dudukTeks").textContent =
+              "Pengingat nonaktif. Aktifkan di halaman Pengaturan.";
+            bar.style.width = "0%";
+          } else {
+            $("dudukWaktu").textContent = d === 0 ? "0 mnt" : durasi(d);
+            const rasio = d / batas;
+            bar.style.width = Math.min(rasio, 1) * 100 + "%";
+            bar.style.background =
+              rasio >= 1
+                ? "var(--bahaya)"
+                : rasio >= 0.7
+                  ? "var(--waspada)"
+                  : "var(--aman)";
+            $("barWrap").setAttribute(
+              "aria-valuenow",
+              String(Math.round(Math.min(rasio, 1) * 100)),
+            );
+            $("dudukTeks").textContent =
+              d === 0
+                ? "Tidak ada orang di depan layar."
+                : rasio >= 1
+                  ? "Saatnya istirahat. Lihat objek jauh selama 20 detik, lalu berdiri sebentar."
+                  : "Istirahat berikutnya sekitar " +
+                    Math.max(1, Math.ceil((batas - d) / 60000)) +
+                    " mnt lagi.";
+            if (rasio < 1) state.notifIstirahat = 0;
+            else if (Math.floor(rasio) > state.notifIstirahat) {
+              state.notifIstirahat = Math.floor(rasio);
+              notif(
+                "Saatnya istirahat",
+                "Sudah duduk " +
+                  durasi(d) +
+                  ". Lihat objek jauh selama 20 detik.",
+              );
+            }
+          }
+          // Notifikasi bahaya yang bertahan
+          if (L && alatOnline() && KUNCI[L.status] === "bahaya") {
+            if (!state.bahayaSejak) state.bahayaSejak = Date.now();
+            if (
+              !state.bahayaNotif &&
+              Date.now() - state.bahayaSejak >= NOTIF_BAHAYA_MS
+            ) {
+              state.bahayaNotif = true;
+              notif(
+                "Posisi tidak aman",
+                L.gelap
+                  ? "Ruangan terlalu gelap."
+                  : "Terlalu dekat dengan layar, mundur sedikit.",
+              );
+            }
+          } else {
+            state.bahayaSejak = 0;
+            state.bahayaNotif = false;
+          }
+        }
+        function isiStats(p, pts) {
+          const h = hitung(pts),
+            skor = $(p + "Skor");
+          skor.textContent = h.skor === null ? "–" : h.skor + "%";
+          skor.parentElement.style.setProperty(
+            "--st-skor",
+            h.skor === null
+              ? "var(--ink)"
+              : h.skor >= 80
+                ? "var(--aman)"
+                : h.skor >= 50
+                  ? "var(--waspada)"
+                  : "var(--bahaya)",
+          );
+          $(p + "Hadir").textContent = h.hadir ? durasi(h.hadir) : "–";
+          $(p + "Bahaya").textContent = h.hadir ? durasi(h.bahaya) : "–";
+          $(p + "Kejadian").textContent = pts.length ? String(h.kejadian) : "–";
+        }
+        function renderDashboard() {
+          renderHero();
+          renderDuduk();
+          $("dRentang").textContent = RENTANG[state.rentang].label;
+          isiStats("d", state.pts);
+          grafikJarak($("svgMini"), $("chartMini"), state.pts, 190);
+        }
+        function renderRiwayat() {
+          const pts = state.pts,
+            c = state.config;
+          isiStats("r", pts);
+          grafikJarak($("svgJarak"), $("chartJarak"), pts, 230);
+          gambar($("svgCahaya"), $("chartCahaya"), pts, {
+            h: 170,
+            min: 0,
+            max: 4095,
+            ytick: [0, 1000, 2000, 3000, 4000],
+            garis: { v: c.ambangGelap, label: "ambang gelap " + c.ambangGelap },
+            nilai: (p) => p.cahaya,
+          });
+          const log = $("logStatus");
+          log.textContent = "";
+          const ev = [];
+          for (let i = 0; i < pts.length; i++)
+            if (i === 0 || pts[i].status !== pts[i - 1].status) ev.push(pts[i]);
+          if (!ev.length) {
+            const li = document.createElement("li");
+            li.className = "kosong-log";
+            li.textContent = "Belum ada perubahan status pada rentang ini.";
+            log.appendChild(li);
+          }
+          ev.slice(-12)
+            .reverse()
+            .forEach((p) => {
+              const k = KUNCI[p.status],
+                li = document.createElement("li");
+              const a = document.createElement("span");
+              a.className = "jam";
+              a.textContent = jam(p.ts);
+              const b = document.createElement("span");
+              b.className = "st";
+              const dot = document.createElement("i");
+              dot.style.background = "var(--" + k + ")";
+              b.appendChild(dot);
+              b.appendChild(document.createTextNode(LABEL[k]));
+              const cc = document.createElement("span");
+              cc.textContent =
+                p.jarak <= 120 ? p.jarak.toFixed(1) + " cm" : "tidak ada orang";
+              li.append(a, b, cc);
+              log.appendChild(li);
+            });
+        }
+        function renderLog() {
+          const L = state.latest,
+            umur = L ? Date.now() - L.ts : null;
+          $("dgKoneksi").textContent = state.demo
+            ? "Mode demo"
+            : L
+              ? alatOnline()
+                ? "Online"
+                : "Offline"
+              : "Belum ada data";
+          $("dgTerakhir").textContent = L
+            ? umur < 2000
+              ? "baru saja"
+              : durasi(umur) + " lalu"
+            : "–";
+          $("dgWifi").textContent = L ? labelWifi(L.rssi) : "–";
+          $("dgUptime").textContent =
+            L && L.uptime !== null ? durasi(L.uptime * 1000) : "–";
+          $("dgFw").textContent = L ? L.fw || "lama (sebelum v7)" : "–";
+          $("dgGagal").textContent =
+            L && L.gagal !== null ? String(L.gagal) : "–";
+          $("dgInterval").textContent = state.config.intervalKirim + " detik";
+          $("dgFirebase").textContent = state.demo
+            ? "Tidak dipakai (demo)"
+            : state.error
+              ? "Gagal: " + state.error
+              : "Terbaca";
+          if (state.logJeda) {
+            $("logInfo").textContent =
+              "Log dijeda. Data tetap masuk di latar belakang.";
+            return;
+          }
+          $("logInfo").textContent = state.live.length
+            ? state.live.length + " data diterima sejak dashboard dibuka"
+            : "";
+          const body = $("logBody");
+          body.textContent = "";
+          state.live
+            .slice(-100)
+            .reverse()
+            .forEach((p) => {
+              const k = KUNCI[p.status],
+                tr = document.createElement("tr");
+              const isi = [
+                jam(p.ts),
+                p.jarak <= 120 ? p.jarak.toFixed(1) + " cm" : "> 120 cm",
+                String(p.cahaya),
+                null,
+                p.led,
+                p.senyap ? "Senyap" : p.buzzer ? "Bunyi" : "Diam",
+              ];
+              isi.forEach((t, i) => {
+                const td = document.createElement("td");
+                if (i === 3) {
+                  const dot = document.createElement("i");
+                  dot.style.background = "var(--" + k + ")";
+                  td.appendChild(dot);
+                  td.appendChild(document.createTextNode(LABEL[k]));
+                } else td.textContent = t;
+                tr.appendChild(td);
+              });
+              body.appendChild(tr);
+            });
+        }
+
+        // ===== Router (SPA berbasis hash) =====
+        const halamanAktif = () => {
+          const h = location.hash.replace(/^#\/?/, "");
+          return h in HALAMAN ? h : "dashboard";
+        };
+        function render() {
+          state.pts = titik();
+          renderBadge();
+          const h = halamanAktif();
+          if (h === "dashboard") renderDashboard();
+          else if (h === "riwayat") renderRiwayat();
+          else if (h === "log") renderLog();
+        }
+        function tampilHalaman() {
+          const h = halamanAktif();
+          Object.keys(HALAMAN).forEach((k) => {
+            $("hal-" + k).hidden = k !== h;
+          });
+          document.querySelectorAll(".menu a").forEach((a) => {
+            if (a.dataset.hal === h) a.setAttribute("aria-current", "page");
+            else a.removeAttribute("aria-current");
+          });
+          $("judul").textContent = HALAMAN[h];
+          document.title = HALAMAN[h] + " | Screen Distance Guard";
+          if (h === "pengaturan") labelNotif();
+          render();
+        }
+
+        // ===== Kontrol =====
+        $("rentang").addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-r]");
+          if (!b) return;
+          state.rentang = b.dataset.r;
+          document
+            .querySelectorAll("#rentang button")
+            .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          $("csvInfo").textContent = "";
+          tarikRiwayat();
+        });
+        $("demoBtn").addEventListener("click", () => {
+          state.demo = !state.demo;
+          $("demoBtn").setAttribute("aria-pressed", String(state.demo));
+          state.live = [];
+          state.riwayat = [];
+          state.latest = null;
+          state.error = null;
+          state.config = { ...DEF };
+          isiForm();
+          pesan("cInfo", "");
+          render();
+          tarikRiwayat();
+          pollLatest();
+          if (!state.demo) tarikConfig();
+        });
+        [
+          "cAman",
+          "cWaspada",
+          "cGelap",
+          "cTunda",
+          "cKirim",
+          "cIst",
+          "cSenyap",
+        ].forEach((id) => {
+          $(id).addEventListener("input", () => {
+            state.formKotor = true;
+          });
+        });
+        $("simpanBtn").addEventListener("click", () =>
+          simpanConfig(bacaForm()),
+        );
+        $("resetBtn").addEventListener("click", () =>
+          simpanConfig({
+            ...DEF,
+            resetToken: state.config.resetToken,
+            tesToken: state.config.tesToken,
+          }),
+        );
+        $("tesBtn").addEventListener("click", () =>
+          kirimPerintah(
+            "tesToken",
+            "tesInfo",
+            "Perintah tes dikirim. Alat menjalankannya dalam maksimal 15 detik.",
+            "Mode demo: tidak ada alat yang dites.",
+          ),
+        );
+        $("istirahatBtn").addEventListener("click", () =>
+          kirimPerintah(
+            "resetToken",
+            "istirahatInfo",
+            "Perintah dikirim. Alat mengulang hitungan dalam maksimal 15 detik.",
+            "Mode demo: hitungan duduk diulang.",
+            () => {
+              demo.duduk = 0;
+              if (state.latest) state.latest.duduk = 0;
+            },
+          ),
+        );
+        $("csvBtn").addEventListener("click", unduhCsv);
+        $("notifBtn").addEventListener("click", async () => {
+          if (!bisaNotif()) return;
+          try {
+            await Notification.requestPermission();
+          } catch (e) {
+            /* diabaikan */
+          }
+          labelNotif();
+        });
+        $("logJeda").addEventListener("click", () => {
+          state.logJeda = !state.logJeda;
+          $("logJeda").setAttribute("aria-pressed", String(state.logJeda));
+          $("logJeda").textContent = state.logJeda
+            ? "Lanjutkan log"
+            : "Jeda log";
+          renderLog();
+        });
+        $("logBersih").addEventListener("click", () => {
+          state.live = [];
+          renderLog();
+        });
+        window.addEventListener("hashchange", tampilHalaman);
+
+        isiForm();
+        tampilHalaman();
+        tarikRiwayat();
+        pollLatest();
+        tarikConfig();
+        setInterval(tarikConfig, POLL_CONFIG_MS);
+        setInterval(() => {
+          renderBadge();
+          if (halamanAktif() === "dashboard") renderDuduk();
+        }, 1000);
+      })();
+    </script>
+  </body>
+</html>
